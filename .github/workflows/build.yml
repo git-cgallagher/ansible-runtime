@@ -6,7 +6,8 @@ name: build
 # Only a push to main writes :sha-<short>; the tag build leaves it on main's image.
 # Release: a tag push gets a GitHub release listing the image's contents. A merge to main that
 # only bumps git_cgallagher.* versions (Renovate's automerged PRs) is released as the next patch
-# version automatically: the images just built for that commit get the version tags.
+# version automatically: the images just built for that commit get the version tags. If main
+# already held unreleased image changes when it merged, the release job fails instead.
 # Weekly: rebuild main so Debian security updates land without a dependency change. Every build runs
 # apt-get upgrade; APT_REFRESH (the UTC date, or the run id on scheduled and manual runs) keeps a
 # cached layer from holding old Debian packages.
@@ -304,10 +305,11 @@ jobs:
   # Runs after the manifests exist. On a tag: a GitHub release for it. On a merge to main whose
   # only change is git_cgallagher.* version lines in collections-runtime.yml: the next patch
   # version, made by tagging this commit's sha- images (already built, tested and attested) and
-  # creating the git tag + GitHub release through the API. A tag pushed with GITHUB_TOKEN starts
-  # no workflow, so nothing rebuilds. On a security_release dispatch: the same, from the :main
-  # images this run just pushed, when nothing that goes into the image changed since the last
-  # release. Anything else on main is released by hand (AGENTS.md).
+  # creating the git tag + GitHub release through the API, unless main already held unreleased
+  # image changes (then it fails). A tag pushed with GITHUB_TOKEN starts no workflow, so nothing
+  # rebuilds. On a security_release dispatch: the same, from the :main images this run just pushed,
+  # when nothing that goes into the image changed since the last release. Anything else on main is
+  # released by hand (AGENTS.md).
   release:
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.security_release)
     needs: manifest
@@ -349,6 +351,14 @@ jobs:
           changed=$(git diff -U0 HEAD^1 HEAD -- requirements/collections-runtime.yml | grep -E '^[-+][^-+]' || true)
           if [ "$files" != requirements/collections-runtime.yml ] || grep -qvE '^[-+] +version: ' <<<"$changed"; then
             echo "Not a collection-version-only merge; release by hand if needed."; exit 0
+          fi
+          # This commit's sha- images hold all of main. If main already held image changes not yet
+          # released (the dispatch check's paths, from $last to the commit before this merge), a
+          # patch release would ship them with no CHANGELOG entry and take the version their hand
+          # release is due to use. Fail instead: the hand release of main ships this bump too.
+          unreleased=$(git diff --name-only "$last" HEAD^1 -- Dockerfile requirements build tests/collection_requirements.py)
+          if [ -n "$unreleased" ]; then
+            echo "::error::main held image changes not released since $last when this bump merged (${unreleased//$'\n'/ }); release main by hand, which ships this bump too"; exit 1
           fi
           { echo "version=$major.$minor.$((patch + 1))"; echo "auto=collections"; echo "source=sha-${GITHUB_SHA::7}"; } >> "$GITHUB_OUTPUT"
           echo "Collection bump after $last:"; echo "$changed"

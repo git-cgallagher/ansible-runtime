@@ -59,7 +59,11 @@ Public repo; the new-public-repo baseline applies.
 `requirements/collections-runtime.yml` (Renovate's automerged `git_cgallagher.*` PRs) is released
 by `build.yml`'s `release` job as the next patch version. It tags that commit's `sha-` images (no
 rebuild), then creates the git tag and a GitHub release through the API. These releases have no
-CHANGELOG entry: the GitHub release is the record.
+CHANGELOG entry: the GitHub release is the record. If `main` already held image changes that
+aren't released (`Dockerfile`, `requirements/`, `build/` or `tests/collection_requirements.py`
+changed since the last tag, before this merge), the `release` job fails instead of taking the next
+patch version: release `main` by hand, which ships the bump too. A collection bump whose own
+release didn't happen counts as such a change.
 
 **Automatic (security rebuilds):** `security.yml` dispatches `build.yml` with `security_release`
 (see Pipeline). The run builds `main` with fresh Debian packages (`APT_REFRESH` = the run id),
