@@ -3,6 +3,7 @@ name: build
 # PR: build both targets on both architectures, test, scan. Nothing is pushed.
 # main: the same, then push :main and :sha-<short> (ci target: :main-ci, :sha-<short>-ci).
 # Tag vX.Y.Z: push :X.Y.Z, :X.Y, :latest (+ -ci variants), refusing to overwrite an existing X.Y.Z.
+# Only a push to main writes :sha-<short>; the tag build leaves it on main's image.
 # Release: a tag push gets a GitHub release listing the image's contents. A merge to main that
 # only bumps git_cgallagher.* versions (Renovate's automerged PRs) is released as the next patch
 # version automatically: the images just built for that commit get the version tags.
@@ -245,6 +246,10 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # sha-<short> comes only from a push to main: it names the image main built and tested for
+      # that commit, which the release job tags on a collection bump. A tag push is a second build
+      # of the same commit (fresh Debian packages) and gets only the version tags; when it wrote
+      # sha-<short> too, every release moved that tag off main's build.
       - name: Tags
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302  # v6.2.0
@@ -255,7 +260,7 @@ jobs:
             suffix=${{ matrix.target == 'ci' && '-ci' || '' }},onlatest=true
           tags: |
             type=raw,value=main,enable=${{ github.ref == 'refs/heads/main' }}
-            type=sha,prefix=sha-,enable=${{ github.event_name == 'push' }}
+            type=sha,prefix=sha-,enable=${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}

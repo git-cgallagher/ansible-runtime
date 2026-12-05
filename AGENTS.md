@@ -49,7 +49,7 @@ Public repo; the new-public-repo baseline applies.
 - `manifest (target)`: not on PRs. Joins the two arches under the tags, refuses to overwrite an
   existing `X.Y.Z`, attests build provenance.
 - Triggers: PR, push to `main`, tag `vX.Y.Z`, weekly (Mon 06:00 UTC, moves `:main` / `:main-ci` only;
-  `sha-` tags are only made on push), manual.
+  `sha-` tags are only made by a push to `main`, never by a tag build), manual.
 - Required checks (ruleset): the four `image (…)` jobs and `consumers`. **Never `manifest`**: it
   doesn't run on PRs, so requiring it would block every merge.
 
@@ -166,6 +166,12 @@ minor/major, Python minor, or a removed collection/package.
   happens until the Mend Renovate app is installed on this repo.
 - **A tag pushed with `GITHUB_TOKEN` starts no workflow.** That's why the automatic release tags the
   already-built `sha-` images instead of pushing a tag and letting the tag build run.
+- **`sha-<commit>` is main's build; a tag build doesn't write it** (2026-12-04). A `v*` tag push
+  rebuilds its commit (fresh Debian packages), and until then it also pushed `sha-<short>`: every
+  release moved its commit's `sha-` tags from main's tested build to the tag build (1.4.1:
+  `sha-6801a97` went from main's 2026-11-06 image to the 2026-12-03 tag build), and a tag pushed
+  while main's run was still going left `sha-` and `X.Y.Z` on different builds (1.4.0's `-ci`,
+  0.3.0's runtime). `X.Y.Z` is still the tag build.
 - **Dependabot security updates are OFF here; Dependabot alerts stay ON** (a deliberate exception
   to the public-repo baseline). Renovate reads the alerts (`vulnerabilityAlerts`) and opens the fix
   PRs; Dependabot would open duplicates and can't regenerate the hashed `python.txt`.

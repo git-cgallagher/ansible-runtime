@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- CI: a `vX.Y.Z` tag build pushes only the version tags (`X.Y.Z`, `X.Y`, `latest`, each with
+  `-ci`); `sha-<commit>` stays on the image the push to `main` built. Before, each release moved its
+  commit's `sha-` tags to the tag build. No image change.
+
 ## 1.4.1 (2026-11-06)
 
 ### Fixed
