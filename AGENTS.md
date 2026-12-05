@@ -49,7 +49,7 @@ Public repo; the new-public-repo baseline applies.
 - `manifest (target)`: not on PRs. Joins the two arches under the tags, refuses to overwrite an
   existing `X.Y.Z`, attests build provenance.
 - Triggers: PR, push to `main`, tag `vX.Y.Z`, weekly (Mon 06:00 UTC, moves `:main` / `:main-ci` only;
-  `sha-` tags are only made on push), manual.
+  `sha-` tags are only made by a push to `main`, never by a tag build), manual.
 - Required checks (ruleset): the four `image (…)` jobs and `consumers`. **Never `manifest`**: it
   doesn't run on PRs, so requiring it would block every merge.
 
@@ -59,7 +59,30 @@ Public repo; the new-public-repo baseline applies.
 `requirements/collections-runtime.yml` (Renovate's automerged `git_cgallagher.*` PRs) is released
 by `build.yml`'s `release` job as the next patch version. It tags that commit's `sha-` images (no
 rebuild), then creates the git tag and a GitHub release through the API. These releases have no
-CHANGELOG entry: the GitHub release is the record.
+CHANGELOG entry: the GitHub release is the record. If `main` already held image changes that
+aren't released (`Dockerfile`, `requirements/`, `build/` or `tests/collection_requirements.py`
+changed since the last tag, before this merge), the `release` job fails instead of taking the next
+patch version. A collection bump whose own release didn't happen counts as such a change. Then
+either:
+
+- release `main` by hand, tagging a commit at or after the refused bump (`main`'s HEAD), not the
+  earlier change's merge commit; that release ships the bump too; or
+- release the earlier change on its own merge commit, then re-run the refused bump's failed
+  `release` job (Chris's call). The re-run compares from the new tag and releases the bump as the
+  next patch version. Use **Re-run failed jobs**, within GitHub's 30 days: **Re-run all jobs**
+  would rebuild the bump's commit and point `:main` at it, even if `main` has moved on.
+  Re-run only after the hand release's tag run has finished green: both runs write `:X.Y` and
+  `:latest` (+ `-ci`), and they're in different concurrency groups (the tag's and `main`'s), so
+  a re-run that starts before the tag run's `manifest` job finishes can leave those tags on the
+  hand release, which lacks the bump. Prefer the first way (tag `main`'s HEAD): the re-run ships
+  the bump's `sha-` images, which `main` built when the bump merged, with no rebuild and no new
+  grype scan, so `:latest` can move back to older Debian packages than the hand release's (a tag
+  run rebuilds with that day's `APT_REFRESH`). With two or more refused bumps, re-run them oldest
+  first: a newer bump re-run first is refused again (it fails closed, so a wrong order does no
+  harm but wastes a run).
+
+A release tagged before the refused bump, with no re-run, leaves every later collection bump
+refused too.
 
 **Automatic (security rebuilds):** `security.yml` dispatches `build.yml` with `security_release`
 (see Pipeline). The run builds `main` with fresh Debian packages (`APT_REFRESH` = the run id),
@@ -73,7 +96,9 @@ CHANGELOG entry and a hand release. No CHANGELOG entry either; the GitHub releas
 1. Merge the change, with a `## X.Y.Z` entry in `CHANGELOG.md` in the same PR; `:main` / `:main-ci` publish.
 2. Check the PR's merge commit is on `main` (`git log -1 origin/main`) **before tagging**.
 3. `git tag -a vX.Y.Z -m … <merge commit> && git push origin vX.Y.Z` → `:X.Y.Z`, `:X.Y`, `:latest`
-   (+ `-ci`), and the `release` job adds the GitHub release.
+   (+ `-ci`), and the `release` job adds the GitHub release. If a collection bump's automatic
+   release was refused since that merge, tag `main`'s HEAD instead (or keep the merge commit and
+   re-run that bump's failed `release` job afterwards, as above).
 
 Semver for the image: patch = rebuild/doc-only; minor = any dependency bump; major = ansible-core
 minor/major, Python minor, or a removed collection/package.
@@ -128,8 +153,10 @@ minor/major, Python minor, or a removed collection/package.
 - **One version per Python package, for every collection.** Collections declare floors in their
   `requirements.txt`; `python.txt` pins the version. If a collection release raises a floor past
   the pin, Renovate's bump PR for it fails `image (runtime, …)` and isn't automerged: bump the pin
-  (`python.in` + `tests/lock.sh`, or merge the monthly Python PR), then the bump goes through.
-  That's the intended failure, not a flake.
+  (`python.in` + `tests/lock.sh`, or merge the monthly Python PR), then the bump merges, but its
+  automatic release is refused because `python.txt` changed since the last tag. Either tag the pin
+  change by hand before the bump merges, or release `main` by hand (a minor) at or after the bump.
+  The `image (runtime, …)` failure is intended, not a flake.
 - **botocore caps `python-dateutil<3`** while kubernetes accepts 3.x. Adding boto3 (0.4.0) made
   `tests/lock.sh` backtrack into ancient botocore source releases that won't build
   (`README.rst` not found), because pip-compile kept the old `python-dateutil==3.0.0` pin. Fix:
@@ -166,6 +193,13 @@ minor/major, Python minor, or a removed collection/package.
   happens until the Mend Renovate app is installed on this repo.
 - **A tag pushed with `GITHUB_TOKEN` starts no workflow.** That's why the automatic release tags the
   already-built `sha-` images instead of pushing a tag and letting the tag build run.
+- **`sha-<commit>` is main's build; a tag build doesn't write it** (2026-12-04). A `v*` tag push
+  rebuilds its commit (fresh Debian packages), and until then it also pushed `sha-<short>`. A tag
+  pushed after main's run had finished moved its commit's `sha-` tags from main's tested build to
+  the tag build (1.4.1: `sha-6801a97` went from main's 2026-11-06 image to the 2026-12-03 tag
+  build). A tag pushed while main's run was still going raced it, and whichever manifest job
+  finished last kept `sha-` (main's did for 1.4.0's `-ci` and 0.3.0's runtime). `X.Y.Z` is still
+  the tag build.
 - **Dependabot security updates are OFF here; Dependabot alerts stay ON** (a deliberate exception
   to the public-repo baseline). Renovate reads the alerts (`vulnerabilityAlerts`) and opens the fix
   PRs; Dependabot would open duplicates and can't regenerate the hashed `python.txt`.
