@@ -23,7 +23,9 @@ saying **why it's there and who uses it**. Read those for the detail; this page 
 `collections-runtime.yml` (any time, not monthly) → when every check passes, Renovate merges it
 itself → `build.yml`'s `release` job sees a merge that only changes those version lines, and
 releases it as the next patch version (`:X.Y.Z`, `:X.Y`, `:latest`, + `-ci`) with a GitHub release
-listing the contents. The collections' CI then picks it up when their `RUNTIME_IMAGE` is bumped.
+listing the contents. If `main` already holds image changes waiting for a hand release, the job
+fails instead, and that hand release ships the bump. The collections' CI then picks it up when their
+`RUNTIME_IMAGE` is bumped.
 
 Security fixes skip the monthly schedule: Renovate opens them as soon as a GitHub vulnerability
 alert (Dependabot alerts are on for the repo) names a fixed version.
