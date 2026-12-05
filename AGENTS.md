@@ -71,6 +71,15 @@ either:
   `release` job (Chris's call). The re-run compares from the new tag and releases the bump as the
   next patch version. Use **Re-run failed jobs**, within GitHub's 30 days: **Re-run all jobs**
   would rebuild the bump's commit and point `:main` at it, even if `main` has moved on.
+  Re-run only after the hand release's tag run has finished green: both runs write `:X.Y` and
+  `:latest` (+ `-ci`), and they're in different concurrency groups (the tag's and `main`'s), so
+  a re-run that starts before the tag run's `manifest` job finishes can leave those tags on the
+  hand release, which lacks the bump. Prefer the first way (tag `main`'s HEAD): the re-run ships
+  the bump's `sha-` images, which `main` built when the bump merged, with no rebuild and no new
+  grype scan, so `:latest` can move back to older Debian packages than the hand release's (a tag
+  run rebuilds with that day's `APT_REFRESH`). With two or more refused bumps, re-run them oldest
+  first: a newer bump re-run first is refused again (it fails closed, so a wrong order does no
+  harm but wastes a run).
 
 A release tagged before the refused bump, with no re-run, leaves every later collection bump
 refused too.
