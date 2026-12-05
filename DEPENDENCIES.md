@@ -24,7 +24,8 @@ saying **why it's there and who uses it**. Read those for the detail; this page 
 itself → `build.yml`'s `release` job sees a merge that only changes those version lines, and
 releases it as the next patch version (`:X.Y.Z`, `:X.Y`, `:latest`, + `-ci`) with a GitHub release
 listing the contents. If `main` already holds image changes waiting for a hand release, the job
-fails instead, and that hand release ships the bump. The collections' CI then picks it up when their
+fails instead, and that hand release ships the bump when it's tagged at or after it (`main`'s HEAD,
+not the earlier change's merge commit). The collections' CI then picks it up when their
 `RUNTIME_IMAGE` is bumped.
 
 Security fixes skip the monthly schedule: Renovate opens them as soon as a GitHub vulnerability

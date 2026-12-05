@@ -250,7 +250,7 @@ jobs:
       # sha-<short> comes only from a push to main: it names the image main built and tested for
       # that commit, which the release job tags on a collection bump. A tag push is a second build
       # of the same commit (fresh Debian packages) and gets only the version tags; when it wrote
-      # sha-<short> too, every release moved that tag off main's build.
+      # sha-<short> too, a release moved that tag off main's build, or raced main's run for it.
       - name: Tags
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302  # v6.2.0
@@ -355,10 +355,11 @@ jobs:
           # This commit's sha- images hold all of main. If main already held image changes not yet
           # released (the dispatch check's paths, from $last to the commit before this merge), a
           # patch release would ship them with no CHANGELOG entry and take the version their hand
-          # release is due to use. Fail instead: the hand release of main ships this bump too.
+          # release is due to use. Fail instead. A hand release tagged at or after this merge ships
+          # this bump too; after one tagged before it, re-running this failed job releases the bump.
           unreleased=$(git diff --name-only "$last" HEAD^1 -- Dockerfile requirements build tests/collection_requirements.py)
           if [ -n "$unreleased" ]; then
-            echo "::error::main held image changes not released since $last when this bump merged (${unreleased//$'\n'/ }); release main by hand, which ships this bump too"; exit 1
+            echo "::error::main held image changes not released since $last when this bump merged (${unreleased//$'\n'/ }); release main by hand with the tag on this bump or a later commit, so that release ships this bump too"; exit 1
           fi
           { echo "version=$major.$minor.$((patch + 1))"; echo "auto=collections"; echo "source=sha-${GITHUB_SHA::7}"; } >> "$GITHUB_OUTPUT"
           echo "Collection bump after $last:"; echo "$changed"

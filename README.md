@@ -34,8 +34,8 @@ each with `-ci` for the ci target. Pin `X.Y.Z` in CI.
 
 A new release of `git_cgallagher.isc`, `.windows`, `.orchestration` or `.aws` on Galaxy reaches the
 `runtime` image on its own: Renovate bumps the pin and merges once CI passes, and the pipeline
-releases the next patch version (unless `main` holds image changes waiting for a hand release,
-which then ships the bump too). Each [release](https://github.com/git-cgallagher/ansible-runtime/releases)
+releases the next patch version (unless `main` holds image changes waiting for a hand release;
+that release, tagged at or after the bump, ships it too). Each [release](https://github.com/git-cgallagher/ansible-runtime/releases)
 lists the image's exact contents.
 
 ## Use it locally
