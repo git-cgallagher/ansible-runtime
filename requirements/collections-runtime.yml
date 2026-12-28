@@ -5,7 +5,7 @@
 collections:
   # git_cgallagher.isc: Kea DHCP (kea_dhcp, kea_dhcp_msdns) and Stork roles.
   - name: git_cgallagher.isc
-    version: 2.2.3
+    version: 2.2.5
   # git_cgallagher.orchestration: the time_offset strategy plugin.
   - name: git_cgallagher.orchestration
     version: 0.2.2

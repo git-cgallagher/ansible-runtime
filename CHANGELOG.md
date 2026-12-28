@@ -11,6 +11,8 @@
   `passwd` and `login.defs` get Debian's fix for CVE-2026-150246 (High).
 - `filelock` 4.2.6 → 4.3.3 (30 Dependabot alerts, medium and low) and `wcmatch` 11.2 → 13.0.1
   (one medium), with `bracex` 3.2 → 3.4. Only ansible-lint and Molecule use them.
+- `runtime` target: git_cgallagher.isc 2.2.3 → 2.2.5. `kea_dhcp` runs printed Kea database passwords
+  with `--diff` and TSIG secrets with `-v`; 2.2.5 hides both.
 
 ### Changed
 
