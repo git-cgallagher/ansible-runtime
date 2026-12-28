@@ -111,6 +111,10 @@ minor/major, Python minor, or a removed collection/package.
 - Every pin carries a comment saying why and who uses it. Versions live only in the pin files and
   the release notes (`tests/contents.py`); don't copy them into docs, where Renovate can't update them.
 - `python.txt` is generated. Edit `python.in`, run `tests/lock.sh`.
+  Without Docker, `uv pip compile --generate-hashes --strip-extras --python-version 3.13
+  --python-platform x86_64-manylinux_2_28 -P <package>==<version> -o requirements/python.txt
+  requirements/python.in` gives the same lock (checked 2026-12-27: with no `-P`, only the header
+  comment differed). Keep pip-compile's header.
 - **Every version is chosen here** (docs/SHARED-DEPENDENCIES.md, issue #8). A consumer file that
   pins an exact version is a bug to remove, not a second source. Exceptions are listed in that doc.
 - Never re-point a released `X.Y.Z` tag. Fix forward with a new version.

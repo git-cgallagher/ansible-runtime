@@ -257,7 +257,7 @@ A driver release is finished when the labs and the image both run it:
 | `Failed to find driver` | Molecule running without the driver: not in the `-ci` image, and no `setup-molecule` | run it through `runtime.sh`, or install with `setup-molecule` |
 | "Could not find playbook" for `git_cgallagher.molecule.create` | the pip driver is installed, the collection isn't | install both from the same commit, as `setup-molecule` does |
 | This repo's `consumers` job fails on `main` with no change here | a consumer's `main` declared or raised a dependency the image doesn't pin | pin it here ([SHARED-DEPENDENCIES.md](SHARED-DEPENDENCIES.md)) |
-| Renovate's `git_cgallagher.*` bump fails `image (runtime, …)` | that release raised a Python floor past `python.txt` | bump the pin in `python.in`, then `tests/lock.sh` ([DEPENDENCIES.md](../DEPENDENCIES.md)) |
+| Renovate's `git_cgallagher.*` bump fails `image (runtime, …)` | that release raised a Python floor past `python.txt` | bump the pin in `python.in`, then `tests/lock.sh` ([DEPENDENCIES.md](../DEPENDENCIES.md)). The bump's own release then waits for the pin's: AGENTS.md, "One version per Python package" |
 | A separate `molecule prepare` after `molecule create` tries SSH | each `runtime.sh` call is a fresh container, so Molecule's state didn't carry over | one `molecule test`, or one `runtime.sh bash -c '…'` |
 | Molecule tests a stale copy of the collection | `.molecule-collections` isn't first in `ANSIBLE_COLLECTIONS_PATH`; Molecule copies the project into `~/.ansible/collections` on every run | fix the base config |
 | The docker scenarios and the labs disagree about the driver | a driver round stopped halfway | finish it ([the round](#a-driver-release-and-the-round-after-it)) |

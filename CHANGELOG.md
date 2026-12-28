@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased
+## 1.5.0 (2026-12-27)
+
+### Security
+
+- docker CLI 29.9.2 → 29.10.2, built with Go 1.27.5. Go 1.26.10's standard library had two High
+  findings (GO-2026-7051, GO-2026-7037), which failed the grype gate on every build of `main` from
+  2026-12-21 and blocked the automatic security release (issue #27).
+- `python:3.13-slim-trixie` moved to its 2026-12-23 digest. With the build's `apt-get upgrade`,
+  `passwd` and `login.defs` get Debian's fix for CVE-2026-150246 (High).
+- `filelock` 4.2.6 → 4.3.3 (30 Dependabot alerts, medium and low) and `wcmatch` 11.2 → 13.0.1
+  (one medium), with `bracex` 3.2 → 3.4. Only ansible-lint and Molecule use them.
 
 ### Changed
 
