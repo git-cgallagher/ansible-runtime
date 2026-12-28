@@ -57,7 +57,7 @@
       "groupName": "Ansible collections"
     },
     {
-      "description": "Our own collections: their own PR at any time, merged by Renovate itself once every check passes (platformAutomerge off: the repo's auto-merge setting stays off). build.yml's release job then releases the merge as the next patch version, so a Galaxy release reaches the image with no human step. Renovate is the only bypass actor on the 'external contributor review' ruleset.",
+      "description": "Our own collections: their own PR at any time, merged by Renovate itself once every check passes (platformAutomerge off: the repo's auto-merge setting stays off). build.yml's release job then releases the merge as the next patch version, so a Galaxy release reaches the image with no human step, unless main holds unreleased image changes (then the release job fails, and a hand release at or after the bump ships it). Renovate is the only bypass actor on the 'external contributor review' ruleset.",
       "matchManagers": [
         "ansible-galaxy"
       ],

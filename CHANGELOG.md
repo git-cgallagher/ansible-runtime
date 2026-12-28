@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- CI: a `vX.Y.Z` tag build pushes only the version tags (`X.Y.Z`, `X.Y`, `latest`, each with
+  `-ci`); `sha-<commit>` stays on the image the push to `main` built. Before, the tag build wrote
+  it too: a release moved it to the tag build, or raced `main`'s run for it. No image change.
+- CI: the automatic release of a `git_cgallagher.*` version bump fails, instead of releasing the
+  next patch version, when `main` already held image changes not yet released; a hand release of
+  `main` tagged at or after the bump ships it too. Before, the bump took the next patch version and
+  shipped those changes with no CHANGELOG entry. No image change.
+
 ## 1.4.1 (2026-11-06)
 
 ### Fixed

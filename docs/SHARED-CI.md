@@ -175,9 +175,13 @@ A new image's digest, for `RUNTIME_IMAGE`, is the `Digest:` line of
 - **Automatically, for our collections:** after a `git_cgallagher.*` release on Galaxy, Renovate
   bumps its pin in `requirements/collections-runtime.yml` and merges once every check passes. The
   `release` job then tags that commit's images as the next patch version and writes the GitHub
-  release. This starts once the Mend Renovate app is installed on this repo (AGENTS.md, TODO).
+  release. If `main` holds image changes waiting for a hand release, the job fails instead, and
+  that hand release ships the bump when it's tagged at or after it (`main`'s HEAD; AGENTS.md has
+  the other way out). This starts once the Mend Renovate app is installed on this repo (AGENTS.md,
+  TODO).
 - **By hand, for everything else:** merge with a `## X.Y.Z` CHANGELOG entry, check the merge commit
-  is on `main`, then push an annotated `vX.Y.Z` tag on it. Patch is a rebuild or docs, minor is any
+  is on `main`, then push an annotated `vX.Y.Z` tag on it (on `main`'s HEAD instead if a collection
+  bump's automatic release was refused since that merge). Patch is a rebuild or docs, minor is any
   dependency bump (the driver's included), major is an ansible-core or Python minor, or a removal.
 
 A daily security rebuild is released the same way (`security.yml`, see AGENTS.md).

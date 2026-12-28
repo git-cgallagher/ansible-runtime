@@ -29,12 +29,13 @@ up a collection's CI, from where each job runs to the round that follows a drive
   versions `python.txt` pins; the build fails if those don't satisfy what a collection declares.
 
 Tags: `X.Y.Z` (immutable, the pipeline refuses to overwrite one), `X.Y`, `latest`, `main`
-(moves on every merge and weekly rebuild) and `sha-<commit>`, each with `-ci` for the ci
-target. Pin `X.Y.Z` in CI.
+(moves on every merge and weekly rebuild) and `sha-<commit>` (the image a merge to `main` built),
+each with `-ci` for the ci target. Pin `X.Y.Z` in CI.
 
 A new release of `git_cgallagher.isc`, `.windows`, `.orchestration` or `.aws` on Galaxy reaches the
 `runtime` image on its own: Renovate bumps the pin and merges once CI passes, and the pipeline
-releases the next patch version. Each [release](https://github.com/git-cgallagher/ansible-runtime/releases)
+releases the next patch version (unless `main` holds image changes waiting for a hand release;
+that release, tagged at or after the bump, ships it too). Each [release](https://github.com/git-cgallagher/ansible-runtime/releases)
 lists the image's exact contents.
 
 ## Use it locally
